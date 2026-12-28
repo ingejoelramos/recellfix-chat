@@ -656,6 +656,11 @@ export default function ChatView({ conversation, onClose }) {
                     {formatTime(m.creado_en)}
                     {side.startsWith('outgoing') && <MessageStatus estado={m.estado_entrega} />}
                   </div>
+                  {side.startsWith('outgoing') && m.estado_entrega === 'fallido' && (
+                    <div className="message-failure">
+                      No se entregó: {m.motivo_fallo || 'motivo no registrado'}
+                    </div>
+                  )}
                 </div>
               )
             })}

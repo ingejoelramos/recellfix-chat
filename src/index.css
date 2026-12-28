@@ -697,6 +697,13 @@ input {
   line-height: 1;
 }
 
+.message-failure {
+  margin-top: 4px;
+  color: #f15c6d;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
 .message-input-bar {
   display: flex;
   align-items: flex-end;
