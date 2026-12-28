@@ -102,7 +102,7 @@ body.erp :focus-visible, .boton-panel:focus-visible { outline: 2px solid #7ce3a8
 .copia-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px 14px; padding: 7px 0; }
 .copia-datos .ancho { grid-column: span 2; }
 .copia-datos span { display: block; color: #444; font-size: 7.5pt; }
-.copia-datos b { font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.copia-datos b { font-weight: 600; overflow-wrap: anywhere; }
 .copia-nota { margin: 0 0 6px; font-size: 8.5pt; font-weight: 600; }
 .copia-costos { display: grid; grid-template-columns: 1fr 2.4in; gap: 24px; padding: 6px 0; border-block: 1px solid #999; }
 .copia-costos table { border-collapse: collapse; align-self: start; width: 100%; }
@@ -124,7 +124,6 @@ body.erp :focus-visible, .boton-panel:focus-visible { outline: 2px solid #7ce3a8
 .hoja.por-separado { height: auto; }
 .hoja.por-separado .copia { height: auto; min-height: 10.9in; break-after: page; }
 .hoja.por-separado .copia:last-child { break-after: auto; }
-.hoja.por-separado .copia-datos b { display: block; }
 
 /* En pantallas chicas se ve la hoja completa, a escala */
 @media screen and (max-width: 860px) { .hoja { zoom: .7; } }
