@@ -202,6 +202,25 @@ input {
 
 .header-menu {
   position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-erp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--wa-green);
+  color: #0b141a;
+}
+
+.header-erp-button:hover {
+  filter: brightness(1.1);
 }
 
 .header-menu-toggle {
@@ -220,7 +239,7 @@ input {
 
 .header-menu-dropdown {
   position: absolute;
-  top: 32px;
+  top: 40px;
   right: 0;
   background: var(--wa-dark);
   border: 1px solid var(--wa-border);

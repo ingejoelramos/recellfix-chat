@@ -37,7 +37,10 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsArr) => {
-      const existing = clientsArr.find((c) => c.url.includes(self.location.origin))
+      const existing = clientsArr.find((c) => {
+        const { origin, pathname } = new URL(c.url)
+        return origin === self.location.origin && !pathname.startsWith('/erp')
+      })
       if (existing) {
         existing.focus()
         return

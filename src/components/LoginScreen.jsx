@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { getSupabaseClient, clearConfig } from '../lib/supabaseClient'
 
-export default function LoginScreen({ onLoggedIn }) {
+export default function LoginScreen({
+  onLoggedIn,
+  titulo = 'RecellFix Agent',
+  subtitulo = 'Inicia sesión para ver las conversaciones.',
+}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -32,8 +36,8 @@ export default function LoginScreen({ onLoggedIn }) {
   return (
     <div className="setup-screen">
       <div className="setup-card">
-        <h1>RecellFix Agent</h1>
-        <p className="setup-subtitle">Inicia sesión para ver las conversaciones.</p>
+        <h1>{titulo}</h1>
+        <p className="setup-subtitle">{subtitulo}</p>
         <form onSubmit={handleSubmit}>
           <label>
             Correo

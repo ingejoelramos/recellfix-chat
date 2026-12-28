@@ -558,6 +558,11 @@ export default function ConversationList({ selectedId, onSelect }) {
           RecellFix Agent
         </h2>
         <div className="header-menu" ref={menuRef}>
+          <a className="header-erp-button" href="/erp/" aria-label="Ir al taller" title="Ir al taller">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z" />
+            </svg>
+          </a>
           <button
             type="button"
             className="header-menu-toggle"
