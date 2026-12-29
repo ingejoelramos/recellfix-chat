@@ -4,6 +4,8 @@ import {
   claveModelo, datosFaltantes, fecha, hora, marcaCanonica, mensajeError, pesos, telefonoLegible,
 } from './datos'
 import { Campo, ListaPrecios, TresOpciones } from './comunes'
+import { Garantia, Reclamo } from './Reclamos'
+import EnviarWhatsapp from './EnviarWhatsapp'
 import { servicioDePrecio, usePrecios } from './precios'
 
 export default function Orden({ supabase, ordenId }) {
@@ -13,17 +15,19 @@ export default function Orden({ supabase, ordenId }) {
 
   const cargar = useCallback(async () => {
     const de = (tabla) => supabase.from(tabla).select('*').eq('orden_id', ordenId)
-    const [o, s, p, h, g] = await Promise.all([
+    const [o, s, p, h, g, r] = await Promise.all([
       supabase.from('ordenes_servicio').select('*').eq('id', ordenId).eq('origen', 'erp').maybeSingle(),
       de('orden_servicios').order('creado_en'),
       de('pagos').order('fecha'),
       de('orden_historial').order('id', { ascending: false }),
-      supabase.from('garantias').select('fecha_limite').eq('orden_servicio_id', ordenId).maybeSingle(),
+      supabase.from('garantias').select('id, fecha_limite, garantia_reclamos(*)').eq('orden_servicio_id', ordenId).maybeSingle(),
+      // Si este equipo volvió por garantía: su reclamo y la orden original
+      supabase.from('garantia_reclamos').select('*, garantia:garantias(orden_servicio_id, folio)').eq('orden_id', ordenId).maybeSingle(),
     ])
-    const fallo = [o, s, p, h, g].find((r) => r.error)?.error
+    const fallo = [o, s, p, h, g, r].find((r) => r.error)?.error
     if (fallo) throw fallo
     if (!o.data) throw new Error('No se encontró la orden.')
-    return { orden: o.data, servicios: s.data, pagos: p.data, historial: h.data, garantia: g.data }
+    return { orden: o.data, servicios: s.data, pagos: p.data, historial: h.data, garantia: g.data, reclamo: r.data }
   }, [supabase, ordenId])
 
   useEffect(() => {
@@ -53,7 +57,7 @@ export default function Orden({ supabase, ordenId }) {
   }
 
   if (!d) return error ? <p className="erp-error" role="alert">{error}</p> : <p className="erp-tenue">Cargando…</p>
-  const { orden: o, servicios, pagos, historial, garantia } = d
+  const { orden: o, servicios, pagos, historial, garantia, reclamo } = d
   const actualizar = (cambios) => hacer(supabase.from('ordenes_servicio').update(cambios).eq('id', o.id))
   const faltan = CERRADOS.includes(o.estado) ? [] : datosFaltantes(o)
   const comun = { supabase, o, hacer, ocupado }
@@ -72,7 +76,15 @@ export default function Orden({ supabase, ordenId }) {
       </div>
       {error && <p className="erp-error erp-aviso" role="alert">{error}</p>}
 
-      <Estado {...comun} actualizar={actualizar} garantia={garantia} />
+      {reclamo && (
+        <section>
+          <p>Volvió por garantía de la orden <a className="erp-enlace" href={`#/orden/${reclamo.garantia.orden_servicio_id}`}>{reclamo.garantia.folio}</a></p>
+          <Reclamo {...comun} r={reclamo} enTaller />
+        </section>
+      )}
+      <Estado {...comun} actualizar={actualizar} />
+      <EnviarWhatsapp supabase={supabase} orden={o} servicios={servicios} garantia={garantia} />
+      {garantia && <Garantia {...comun} garantia={garantia} reclamos={[...garantia.garantia_reclamos].sort((a, b) => b.creado_en.localeCompare(a.creado_en))} />}
       <Cobros {...comun} pagos={pagos} />
       <Servicios {...comun} servicios={servicios} />
 
@@ -80,7 +92,7 @@ export default function Orden({ supabase, ordenId }) {
         <h2>Cliente y equipo</h2>
         {faltan.length > 0 && <p className="erp-alerta">Falta: {faltan.join(', ')}</p>}
         <dl className="erp-ficha">
-          <Dato n="Cliente" v={o.nombre_cliente} />
+          <Dato n="Cliente" v={o.cliente_id ? <a className="erp-enlace" href={`#/cliente/${o.cliente_id}`}>{o.nombre_cliente}</a> : o.nombre_cliente} />
           <Dato n="WhatsApp" v={telefonoLegible(o.numero_whatsapp)} />
           <Dato n="Falla reportada" v={o.falla_reportada} />
           <Dato n="Daños visibles" v={o.danos_visibles.join(', ')} />
@@ -107,7 +119,7 @@ function Dato({ n, v }) {
   return <div><dt>{n}</dt><dd>{v || 'Sin anotar'}</dd></div>
 }
 
-function Estado({ o, actualizar, ocupado, garantia }) {
+function Estado({ o, actualizar, ocupado }) {
   const [pendiente, setPendiente] = useState('')
   const [siguiente, texto] = SIGUIENTE[o.estado] || []
   const saldo = Number(o.saldo_pendiente)
@@ -133,7 +145,7 @@ function Estado({ o, actualizar, ocupado, garantia }) {
     <section>
       <p className="erp-estado-actual">{ESTADOS[o.estado]}</p>
       {o.estado === 'entregado' && (
-        <p className="erp-tenue">Entregado el {fecha(o.fecha_entrega)}.{garantia ? ` Garantía hasta el ${fecha(garantia.fecha_limite)}.` : ''}</p>
+        <p className="erp-tenue">Entregado el {fecha(o.fecha_entrega)}.</p>
       )}
       {pendiente ? (
         <div className="erp-confirmar" role="alertdialog" aria-label="Confirmar cambio">

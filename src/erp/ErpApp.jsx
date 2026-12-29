@@ -5,6 +5,8 @@ import Tablero from './Tablero'
 import Recepcion from './Recepcion'
 import Comprobante from './Comprobante'
 import Orden from './Orden'
+import Garantias from './Garantias'
+import Clientes, { Cliente } from './Clientes'
 
 function leerRuta() {
   const [pantalla = '', id = ''] = window.location.hash.replace(/^#\/?/, '').split('/')
@@ -62,8 +64,13 @@ export default function ErpApp() {
       <header className="erp-barra">
         <a className="erp-marca" href="#/">
           <img src="/favicon-192.png" alt="" />
-          RecellFix Taller
+          <span>RecellFix Taller</span>
         </a>
+        <nav className="erp-nav" aria-label="Secciones">
+          {[['', 'Taller'], ['garantias', 'Garantías'], ['clientes', 'Clientes']].map(([k, t]) => (
+            <a key={k} href={`#/${k}`} aria-current={ruta.pantalla === k ? 'page' : undefined}>{t}</a>
+          ))}
+        </nav>
         <a className="boton-panel" href="/" aria-label="Ir al chat" title="Ir al chat">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 5h16v11H9l-5 4z" />
@@ -77,6 +84,12 @@ export default function ErpApp() {
           <Orden key={ruta.id} supabase={supabase} ordenId={ruta.id} />
         ) : ruta.pantalla === 'comprobante' ? (
           <Comprobante key={ruta.id} supabase={supabase} ordenId={ruta.id} />
+        ) : ruta.pantalla === 'garantias' ? (
+          <Garantias supabase={supabase} />
+        ) : ruta.pantalla === 'clientes' ? (
+          <Clientes supabase={supabase} />
+        ) : ruta.pantalla === 'cliente' ? (
+          <Cliente key={ruta.id} supabase={supabase} clienteId={ruta.id} />
         ) : (
           <Tablero supabase={supabase} />
         )}

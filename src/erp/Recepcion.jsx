@@ -31,10 +31,13 @@ function alternar(lista, valor) {
   return [...lista.filter((v) => v !== 'Ninguno'), valor]
 }
 
-export default function Recepcion({ supabase, citaId, perfil }) {
+// La ruta trae el id de una cita, o "garantia-<id>" si el equipo vuelve por un reclamo
+export default function Recepcion({ supabase, citaId: origen, perfil }) {
+  const reclamoId = origen?.startsWith('garantia-') ? origen.slice(9) : ''
+  const citaId = reclamoId ? '' : origen
   const [f, setF] = useState(() => {
     const b = leerBorrador()
-    return b && (b.citaId || '') === (citaId || '') ? { ...nueva(perfil.nombre), ...b.f } : nueva(perfil.nombre)
+    return b && (b.origen || '') === (origen || '') ? { ...nueva(perfil.nombre), ...b.f } : nueva(perfil.nombre)
   })
   const [acceso, setAcceso] = useState({ tipo: 'pin', valor: '' })
   const [intentado, setIntentado] = useState(false)
@@ -45,8 +48,8 @@ export default function Recepcion({ supabase, citaId, perfil }) {
 
   // El borrador no incluye el PIN
   useEffect(() => {
-    sessionStorage.setItem(BORRADOR, JSON.stringify({ citaId, f }))
-  }, [f, citaId])
+    sessionStorage.setItem(BORRADOR, JSON.stringify({ origen, f }))
+  }, [f, origen])
 
   useEffect(() => {
     if (!citaId || leerBorrador()?.f?.nombre) return
@@ -79,6 +82,38 @@ export default function Recepcion({ supabase, citaId, perfil }) {
       activo = false
     }
   }, [supabase, citaId])
+
+  useEffect(() => {
+    if (!reclamoId || leerBorrador()?.f?.nombre) return
+    let activo = true
+    supabase
+      .from('garantia_reclamos')
+      .select('descripcion, garantia:garantias(orden:ordenes_servicio!garantias_orden_servicio_id_fkey(numero_whatsapp, nombre_cliente, marca, modelo, imei, color, servicio))')
+      .eq('id', reclamoId)
+      .maybeSingle()
+      .then(({ data: r, error: e }) => {
+        if (!activo) return
+        if (e || !r) {
+          setError(e ? mensajeError(e) : 'No se encontró el reclamo.')
+          return
+        }
+        const o = r.garantia.orden
+        setF((p) => ({
+          ...p,
+          telefono: telefono10(o.numero_whatsapp),
+          nombre: o.nombre_cliente,
+          marca: o.marca,
+          modelo: o.modelo,
+          imei: o.imei || '',
+          color: o.color || '',
+          falla: r.descripcion,
+          servicios: [{ descripcion: `Garantía: ${o.servicio || 'reparación'}`, precio: '0', calidad: '' }],
+        }))
+      })
+    return () => {
+      activo = false
+    }
+  }, [supabase, reclamoId])
 
   // Si el teléfono ya es conocido, completa el nombre
   async function buscarCliente() {
@@ -150,6 +185,7 @@ export default function Recepcion({ supabase, citaId, perfil }) {
       d: {
         id: f.id,
         cita_id: citaId || null,
+        reclamo_id: reclamoId || null,
         cliente: { nombre: f.nombre, telefono: telefono10(f.telefono), direccion: f.direccion },
         equipo: { marca, modelo: f.modelo.trim(), imei: f.imei, color: f.color },
         falla: f.falla.trim(),
@@ -186,7 +222,7 @@ export default function Recepcion({ supabase, citaId, perfil }) {
   return (
     <form className="erp-form" onSubmit={guardar} noValidate>
       <div className="erp-titulo">
-        <h1>Recibir equipo</h1>
+        <h1>{reclamoId ? 'Recibir por garantía' : 'Recibir equipo'}</h1>
         <button type="button" className="erp-boton secundario" onClick={descartar}>Descartar</button>
       </div>
 

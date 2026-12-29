@@ -101,6 +101,42 @@ export function serviciosDeCita(valor) {
   return Array.isArray(v) ? v.filter((s) => s?.servicio) : []
 }
 
+export function vigencia(limite, ahora) {
+  const dias = Math.ceil((new Date(limite) - ahora) / 86400000)
+  if (dias <= 0) return 'Vencida'
+  return dias === 1 ? 'Queda 1 día' : `Quedan ${dias} días`
+}
+
+// Quita lo que rompería un filtro; tel solo si se escribió un número
+export function limpiarBusqueda(texto) {
+  const q = texto.replace(/[%_,()*\\"]/g, ' ').replace(/\s+/g, ' ').trim()
+  const digitos = q.replace(/\D/g, '')
+  return { q, tel: digitos.length >= 4 && !/[a-z]/i.test(q) ? digitos : '' }
+}
+
+export function textoComprobante(o, servicios, garantia) {
+  const entregado = o.estado === 'entregado'
+  const saldo = Number(o.saldo_pendiente)
+  const lineas = [
+    `Hola, ${o.nombre_cliente}. ${entregado ? 'Entregamos tu equipo. Gracias por tu confianza.' : 'Recibimos tu equipo en RecellFix.'}`,
+    '',
+    `*Orden:* ${o.folio}`,
+    `*Equipo:* ${[o.marca, o.modelo].join(' ')}`,
+    `*${entregado ? 'Entrega' : 'Recepción'}:* ${fecha(entregado ? o.fecha_entrega : o.fecha_recepcion)}`,
+  ]
+  if (!entregado) lineas.push(`*Falla reportada:* ${o.falla_reportada}`)
+  lineas.push('')
+  if (servicios.length) {
+    lineas.push(...servicios.map((s) => `• ${s.descripcion}${s.calidad ? ` (${s.calidad})` : ''}: ${pesos(s.cantidad * s.precio_unitario)}`))
+    lineas.push(`*Total:* ${pesos(o.precio_cotizado)}`, `*Pagado:* ${pesos(o.total_pagado)}`)
+    if (saldo > 0) lineas.push(`*Resta:* ${pesos(saldo)}`)
+  } else lineas.push('El precio se confirma después del diagnóstico.')
+  if (entregado && garantia) lineas.push('', `*Garantía hasta:* ${fecha(garantia.fecha_limite)}. Cubre solo la reparación realizada y se pierde por golpes, humedad o manipulación posterior.`)
+  if (!entregado) lineas.push('', 'Para recoger tu equipo, presenta esta orden.')
+  lineas.push('', 'RecellFix · Juventino Espinoza 29, Col. Gobernadores, Tepic')
+  return lineas.join('\n')
+}
+
 export function datosFaltantes(o) {
   const faltan = []
   if (o.enciende === null) faltan.push('si enciende')
@@ -114,6 +150,7 @@ export function mensajeError(error) {
   const m = error?.message || ''
   if (/fetch|network/i.test(m)) return 'No hay conexión. Tus datos siguen aquí: revisa el internet y vuelve a intentar.'
   if (/idx_ordenes_cita_unica/.test(m)) return 'Esta cita ya tiene una orden abierta.'
+  if (/garantia_reclamos_uno_abierto/.test(m)) return 'Esta garantía ya tiene un reclamo por resolver.'
   if (/jwt|expired/i.test(m)) return 'Tu sesión venció. Vuelve a iniciar sesión.'
   return m || 'Ocurrió un error. Intenta de nuevo.'
 }

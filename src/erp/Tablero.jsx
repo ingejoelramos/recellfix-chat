@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CERRADOS, ESTADOS, datosFaltantes, dia, fecha, hora, mensajeError, pesos, serviciosDeCita, telefonoLegible } from './datos'
+import { CERRADOS, ESTADOS, datosFaltantes, dia, fecha, hora, limpiarBusqueda, mensajeError, pesos, serviciosDeCita, telefonoLegible } from './datos'
 
 export default function Tablero({ supabase }) {
   const [ordenes, setOrdenes] = useState(null)
@@ -120,9 +120,7 @@ export default function Tablero({ supabase }) {
 function Buscador({ supabase }) {
   const [texto, setTexto] = useState('')
   const [res, setRes] = useState({ q: '', lista: [], error: '' })
-  const q = texto.replace(/[%_,()*\\"]/g, ' ').replace(/\s+/g, ' ').trim()
-  const digitos = q.replace(/\D/g, '')
-  const tel = digitos.length >= 4 && !/[a-z]/i.test(q) ? digitos : ''
+  const { q, tel } = limpiarBusqueda(texto)
 
   useEffect(() => {
     if (q.length < 3) return
