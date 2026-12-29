@@ -47,6 +47,19 @@ export const SIGUIENTE = {
 }
 export const TIPOS_PAGO = { anticipo: 'Anticipo', abono: 'Abono', liquidacion: 'Liquidación', devolucion: 'Devolución' }
 
+export const CATEGORIAS = {
+  piezas: 'Piezas',
+  herramienta: 'Herramienta y material',
+  renta: 'Renta',
+  servicios: 'Luz, internet y teléfono',
+  publicidad: 'Publicidad',
+  transporte: 'Transporte',
+  comisiones: 'Comisiones',
+  sueldos: 'Sueldos y ayuda',
+  otro: 'Otro gasto',
+  retiro: 'Retiro para mí',
+}
+
 const ZONA = 'America/Mazatlan'
 
 export const pesos = (n) =>
@@ -54,6 +67,9 @@ export const pesos = (n) =>
 
 export const fecha = (v) =>
   new Date(v).toLocaleDateString('es-MX', { timeZone: ZONA, day: '2-digit', month: 'short', year: 'numeric' })
+
+// Para fechas sin hora: "2026-12-29"
+export const fechaDia = (d) => fecha(`${d}T12:00:00-07:00`)
 
 export const hora = (v) =>
   new Date(v).toLocaleTimeString('es-MX', { timeZone: ZONA, hour: 'numeric', minute: '2-digit' })

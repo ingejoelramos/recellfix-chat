@@ -5,10 +5,11 @@ import {
 } from './datos'
 import { Campo, ListaPrecios, TresOpciones } from './comunes'
 import { Garantia, Reclamo } from './Reclamos'
+import CostoOrden from './CostoOrden'
 import EnviarWhatsapp from './EnviarWhatsapp'
 import { servicioDePrecio, usePrecios } from './precios'
 
-export default function Orden({ supabase, ordenId }) {
+export default function Orden({ supabase, ordenId, admin }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -87,6 +88,7 @@ export default function Orden({ supabase, ordenId }) {
       {garantia && <Garantia {...comun} garantia={garantia} reclamos={[...garantia.garantia_reclamos].sort((a, b) => b.creado_en.localeCompare(a.creado_en))} />}
       <Cobros {...comun} pagos={pagos} />
       <Servicios {...comun} servicios={servicios} />
+      {admin && <CostoOrden supabase={supabase} o={o} />}
 
       <section>
         <h2>Cliente y equipo</h2>

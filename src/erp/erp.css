@@ -111,12 +111,20 @@ body.erp :focus-visible, .boton-panel:focus-visible { outline: 2px solid #7ce3a8
 .erp-nav { display: flex; gap: 4px; margin: 0 auto 0 20px; }
 .erp-nav a { padding: 9px 12px; border-radius: 18px; color: #b6c2c9; text-decoration: none; font-weight: 600; font-size: 15px; }
 .erp-nav a[aria-current] { background: #103529; color: #d9fdd3; }
+.erp-positivo { color: #7ce3a8; }
+.erp-negativo { color: #ff9aa5; }
+.erp-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.erp-tabla th { color: #9aa9b2; font-size: 13px; font-weight: 400; }
+.erp-tabla th, .erp-tabla td { padding: 9px 0 9px 8px; border-bottom: 1px solid var(--wa-border); text-align: right; }
+.erp-tabla th:first-child, .erp-tabla td:first-child { padding-left: 0; text-align: left; }
+.erp-form input[type='date'] { color-scheme: dark; }
 .erp-form .erp-mensaje { font-size: 15px; line-height: 1.4; }
 .erp-form section > .erp-guardado { margin: 10px 0 0; }
 .erp-form > section + section { margin-top: 20px; }
 @media (max-width: 560px) {
-  .erp-marca span { display: none; }
-  .erp-nav { margin-left: 8px; gap: 0; }
+  .erp-barra { flex-wrap: wrap; }
+  .erp-nav { order: 3; width: 100%; margin: 8px 0 0; gap: 0; justify-content: space-between; }
+  .erp-nav a { padding: 8px 10px; }
 }
 
 /* Comprobante: hoja carta con dos copias idénticas */

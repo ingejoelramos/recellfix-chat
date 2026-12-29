@@ -6,6 +6,7 @@ import Recepcion from './Recepcion'
 import Comprobante from './Comprobante'
 import Orden from './Orden'
 import Garantias from './Garantias'
+import Finanzas from './Finanzas'
 import Clientes, { Cliente } from './Clientes'
 
 function leerRuta() {
@@ -67,7 +68,7 @@ export default function ErpApp() {
           <span>RecellFix Taller</span>
         </a>
         <nav className="erp-nav" aria-label="Secciones">
-          {[['', 'Taller'], ['garantias', 'Garantías'], ['clientes', 'Clientes']].map(([k, t]) => (
+          {[['', 'Taller'], ['garantias', 'Garantías'], ['clientes', 'Clientes'], ...(perfil.rol === 'admin' ? [['finanzas', 'Finanzas']] : [])].map(([k, t]) => (
             <a key={k} href={`#/${k}`} aria-current={ruta.pantalla === k ? 'page' : undefined}>{t}</a>
           ))}
         </nav>
@@ -81,11 +82,13 @@ export default function ErpApp() {
         {ruta.pantalla === 'recepcion' ? (
           <Recepcion key={ruta.id} supabase={supabase} citaId={ruta.id} perfil={perfil} />
         ) : ruta.pantalla === 'orden' ? (
-          <Orden key={ruta.id} supabase={supabase} ordenId={ruta.id} />
+          <Orden key={ruta.id} supabase={supabase} ordenId={ruta.id} admin={perfil.rol === 'admin'} />
         ) : ruta.pantalla === 'comprobante' ? (
           <Comprobante key={ruta.id} supabase={supabase} ordenId={ruta.id} />
         ) : ruta.pantalla === 'garantias' ? (
           <Garantias supabase={supabase} />
+        ) : ruta.pantalla === 'finanzas' && perfil.rol === 'admin' ? (
+          <Finanzas supabase={supabase} />
         ) : ruta.pantalla === 'clientes' ? (
           <Clientes supabase={supabase} />
         ) : ruta.pantalla === 'cliente' ? (
