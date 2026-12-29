@@ -4,6 +4,7 @@ import LoginScreen from '../components/LoginScreen'
 import Tablero from './Tablero'
 import Recepcion from './Recepcion'
 import Comprobante from './Comprobante'
+import Orden from './Orden'
 
 function leerRuta() {
   const [pantalla = '', id = ''] = window.location.hash.replace(/^#\/?/, '').split('/')
@@ -72,6 +73,8 @@ export default function ErpApp() {
       <main className="erp-contenido">
         {ruta.pantalla === 'recepcion' ? (
           <Recepcion key={ruta.id} supabase={supabase} citaId={ruta.id} perfil={perfil} />
+        ) : ruta.pantalla === 'orden' ? (
+          <Orden key={ruta.id} supabase={supabase} ordenId={ruta.id} />
         ) : ruta.pantalla === 'comprobante' ? (
           <Comprobante key={ruta.id} supabase={supabase} ordenId={ruta.id} />
         ) : (

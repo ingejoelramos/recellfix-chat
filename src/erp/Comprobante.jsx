@@ -42,7 +42,7 @@ export default function Comprobante({ supabase, ordenId }) {
       <div className="erp-titulo no-imprimir">
         <h1>Orden {comp.datos.orden.folio}</h1>
         <div className="erp-acciones">
-          <a className="erp-boton secundario" href="#/">Ir al tablero</a>
+          <a className="erp-boton secundario" href={`#/orden/${ordenId}`}>Ver orden</a>
           <button type="button" className="erp-boton" onClick={() => window.print()}>Imprimir 2 copias</button>
         </div>
       </div>

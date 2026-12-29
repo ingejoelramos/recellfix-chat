@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import {
-  ACCESORIOS, DANOS, FALLAS, MARCAS, METODOS, SERVICIOS,
+  ACCESORIOS, DANOS, FALLAS, MARCAS, METODOS,
   claveModelo, marcaCanonica, mensajeError, pesos, serviciosDeCita, telefono10,
 } from './datos'
+import { Campo, ListaPrecios, TresOpciones } from './comunes'
+import { servicioDePrecio, usePrecios } from './precios'
 
 const BORRADOR = 'recellfix_erp_recepcion'
 
@@ -35,7 +37,6 @@ export default function Recepcion({ supabase, citaId, perfil }) {
     return b && (b.citaId || '') === (citaId || '') ? { ...nueva(perfil.nombre), ...b.f } : nueva(perfil.nombre)
   })
   const [acceso, setAcceso] = useState({ tipo: 'pin', valor: '' })
-  const [precios, setPrecios] = useState([])
   const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -95,41 +96,21 @@ export default function Recepcion({ supabase, citaId, perfil }) {
 
   const marca = marcaCanonica(f.marca)
   const clave = claveModelo(f.modelo, marca)
-  useEffect(() => {
-    let activo = true
-    const espera = setTimeout(async () => {
-      if (!marca || clave.length < 2) {
-        setPrecios([])
-        return
-      }
-      const { data } = await supabase
-        .from('precios_servicios')
-        .select('id, categoria, modelo, calidad, precio')
-        .eq('marca', marca)
-        .eq('disponible', true)
-        .ilike('modelo', `%${clave}%`)
-        .order('precio', { ascending: false })
-        .limit(60)
-      if (!activo) return
-      // Primero el modelo exacto; A34 no debe esconderse detrás de A346
-      const exacto = (m) => (claveModelo(m, marca).toLowerCase() === clave.toLowerCase() ? 0 : 1)
-      const orden = Object.keys(SERVICIOS)
-      setPrecios((data || []).sort((a, b) => exacto(a.modelo) - exacto(b.modelo) || orden.indexOf(a.categoria) - orden.indexOf(b.categoria)))
-    }, 350)
-    return () => {
-      activo = false
-      clearTimeout(espera)
-    }
-  }, [supabase, marca, clave])
+  const precios = usePrecios(supabase, marca, clave)
 
   const total = f.servicios.reduce((t, s) => t + (Number(s.precio) || 0), 0)
   const anticipo = Number(f.anticipo) || 0
 
   const agregar = (s) => poner({ servicios: [...f.servicios, s] })
   // Si la cita ya traía ese servicio, lo reemplaza en vez de cobrarlo dos veces
-  function elegirPrecio(p) {
-    const s = { descripcion: SERVICIOS[p.categoria], pieza: p.categoria, calidad: p.calidad || '', precio: String(p.precio), precio_servicio_id: p.id }
-    const i = f.servicios.findIndex((x) => !x.precio_servicio_id && SERVICIOS[p.categoria].split(' ').pop() === x.descripcion.trim().toLowerCase().split(' ').pop())
+  function alternarPrecio(p) {
+    if (f.servicios.some((s) => s.precio_servicio_id === p.id)) {
+      poner({ servicios: f.servicios.filter((s) => s.precio_servicio_id !== p.id) })
+      return
+    }
+    const s = servicioDePrecio(p)
+    const ultima = (t) => t.trim().toLowerCase().split(' ').pop()
+    const i = f.servicios.findIndex((x) => !x.precio_servicio_id && ultima(x.descripcion) === ultima(s.descripcion))
     poner({ servicios: i < 0 ? [...f.servicios, s] : f.servicios.map((x, j) => (j === i ? s : x)) })
   }
   const cambiarServicio = (i, c) => poner({ servicios: f.servicios.map((s, j) => (j === i ? { ...s, ...c } : s)) })
@@ -246,22 +227,7 @@ export default function Recepcion({ supabase, citaId, perfil }) {
 
       <fieldset id="campo-servicios">
         <legend>Servicios y precio</legend>
-        {precios.length > 0 && (
-          <>
-            <p className="erp-tenue">Precios de tu lista. Toca uno para agregarlo.</p>
-            <div className="erp-chips precios">
-              {precios.map((p) => (
-                <button key={p.id} type="button" aria-pressed={f.servicios.some((s) => s.precio_servicio_id === p.id)}
-                  onClick={() => f.servicios.some((s) => s.precio_servicio_id === p.id)
-                    ? poner({ servicios: f.servicios.filter((s) => s.precio_servicio_id !== p.id) })
-                    : elegirPrecio(p)}>
-                  {SERVICIOS[p.categoria]}{p.calidad ? ` · ${p.calidad}` : ''} <b>{pesos(p.precio)}</b>
-                  <small>{p.modelo}</small>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        <ListaPrecios precios={precios} elegidos={f.servicios.map((s) => s.precio_servicio_id)} al={alternarPrecio} />
         {marca && clave.length > 1 && precios.length === 0 && <p className="erp-tenue">Este modelo no está en tu lista de precios. Agrega el servicio a mano o déjalo para después del diagnóstico.</p>}
         {f.servicios.map((s, i) => (
           <div className="erp-renglon" key={i}>
@@ -329,33 +295,6 @@ export default function Recepcion({ supabase, citaId, perfil }) {
         <button type="submit" className="erp-boton grande" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar y ver comprobante'}</button>
       </div>
     </form>
-  )
-}
-
-function Campo({ id, t, e, ayuda, children }) {
-  return (
-    <div className="erp-campo" id={`campo-${id}`}>
-      <label>
-        <span>{t}</span>
-        {children}
-      </label>
-      {ayuda && <small>{ayuda}</small>}
-      {e && <p className="erp-error">{e}</p>}
-    </div>
-  )
-}
-
-function TresOpciones({ id, t, v, e, al }) {
-  return (
-    <div className="erp-campo" id={`campo-${id}`} role="group" aria-label={t}>
-      <span>{t}</span>
-      <div className="erp-segmento">
-        {[[true, 'Sí'], [false, 'No'], [null, 'No se revisó']].map(([valor, texto]) => (
-          <button key={texto} type="button" aria-pressed={v === valor} onClick={() => al(valor)}>{texto}</button>
-        ))}
-      </div>
-      {e && <p className="erp-error">{e}</p>}
-    </div>
   )
 }
 

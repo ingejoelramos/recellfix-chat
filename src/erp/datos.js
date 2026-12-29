@@ -33,6 +33,20 @@ export const ESTADOS = {
 }
 export const CERRADOS = ['entregado', 'sin_reparacion', 'cancelado']
 
+// Siguiente paso habitual desde cada estado
+export const SIGUIENTE = {
+  recibido: ['diagnosticando', 'Empezar diagnóstico'],
+  diagnosticando: ['esperando_autorizacion', 'Pedir autorización'],
+  pruebas_adicionales: ['esperando_autorizacion', 'Pedir autorización'],
+  esperando_autorizacion: ['reparacion_autorizada', 'El cliente autorizó'],
+  reparacion_autorizada: ['en_reparacion', 'Empezar reparación'],
+  en_reparacion: ['pruebas_finales', 'Pasar a pruebas finales'],
+  pruebas_finales: ['listo_para_entrega', 'Marcar como listo'],
+  listo_para_entrega: ['entregado', 'Entregar equipo'],
+  entrega_agendada: ['entregado', 'Entregar equipo'],
+}
+export const TIPOS_PAGO = { anticipo: 'Anticipo', abono: 'Abono', liquidacion: 'Liquidación', devolucion: 'Devolución' }
+
 const ZONA = 'America/Mazatlan'
 
 export const pesos = (n) =>

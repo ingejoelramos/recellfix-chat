@@ -50,6 +50,22 @@ function App() {
     return () => listener.subscription.unsubscribe()
   }, [configReady])
 
+  // Enlace directo desde el taller: /?chat=<id de la conversación>
+  const usuarioId = session?.user?.id
+  useEffect(() => {
+    const chatId = new URLSearchParams(window.location.search).get('chat')
+    if (!usuarioId || !chatId) return
+    getSupabaseClient()
+      .from('conversaciones')
+      .select('*')
+      .eq('id', chatId)
+      .maybeSingle()
+      .then(({ data }) => {
+        window.history.replaceState(null, '', '/')
+        if (data) setSelectedConversation(data)
+      })
+  }, [usuarioId])
+
   if (!configReady) {
     return <SetupScreen onReady={() => setConfigReady(true)} />
   }

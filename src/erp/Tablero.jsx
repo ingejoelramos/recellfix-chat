@@ -61,6 +61,8 @@ export default function Tablero({ supabase }) {
             <div><dt>Por cobrar</dt><dd>{pesos(porCobrar)}</dd></div>
           </dl>
 
+          <Buscador supabase={supabase} />
+
           <section>
             <h2>Citas por recibir</h2>
             {citas.length === 0 && <p className="erp-tenue">No hay citas pendientes.</p>}
@@ -94,7 +96,7 @@ export default function Tablero({ supabase }) {
                 return (
                   <li key={o.id}>
                     <div>
-                      <strong>{o.marca} {o.modelo}</strong>
+                      <a className="erp-principal" href={`#/orden/${o.id}`}>{o.marca} {o.modelo}</a>
                       <span>{o.nombre_cliente} · {o.servicio || 'Por diagnosticar'}</span>
                       <span className="erp-tenue">{o.folio} · {fecha(o.fecha_recepcion)}</span>
                       {faltan.length > 0 && <span className="erp-alerta">Falta: {faltan.join(', ')}</span>}
@@ -102,7 +104,6 @@ export default function Tablero({ supabase }) {
                     <div className="erp-derecha">
                       <span className="erp-estado">{ESTADOS[o.estado]}</span>
                       <span>Resta {pesos(o.saldo_pendiente)}</span>
-                      <a className="erp-enlace" href={`#/comprobante/${o.id}`}>Comprobante</a>
                     </div>
                   </li>
                 )
@@ -112,5 +113,58 @@ export default function Tablero({ supabase }) {
         </>
       )}
     </>
+  )
+}
+
+// Busca en todas las órdenes del ERP, también las cerradas
+function Buscador({ supabase }) {
+  const [texto, setTexto] = useState('')
+  const [res, setRes] = useState({ q: '', lista: [], error: '' })
+  const q = texto.replace(/[%_,()*\\"]/g, ' ').replace(/\s+/g, ' ').trim()
+  const digitos = q.replace(/\D/g, '')
+  const tel = digitos.length >= 4 && !/[a-z]/i.test(q) ? digitos : ''
+
+  useEffect(() => {
+    if (q.length < 3) return
+    let activo = true
+    const espera = setTimeout(async () => {
+      const filtros = [`folio.ilike.%${q}%`, `nombre_cliente.ilike.%${q}%`, `modelo.ilike.%${q}%`]
+      if (tel) filtros.push(`numero_whatsapp.ilike.%${tel}%`, `imei.ilike.%${tel}%`)
+      const { data, error } = await supabase
+        .from('ordenes_servicio')
+        .select('id, folio, nombre_cliente, marca, modelo, estado, fecha_recepcion')
+        .eq('origen', 'erp')
+        .or(filtros.join(','))
+        .order('fecha_recepcion', { ascending: false })
+        .limit(20)
+      if (activo) setRes({ q, lista: data || [], error: error ? mensajeError(error) : '' })
+    }, 300)
+    return () => {
+      activo = false
+      clearTimeout(espera)
+    }
+  }, [supabase, q, tel])
+
+  const listo = q.length >= 3 && res.q === q
+  return (
+    <section className="erp-form erp-buscar">
+      <input type="search" aria-label="Buscar orden" placeholder="Buscar por folio, nombre, teléfono o modelo" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      {listo && res.error && <p className="erp-error" role="alert">{res.error}</p>}
+      {listo && !res.error && res.lista.length === 0 && <p className="erp-tenue">No se encontraron órdenes.</p>}
+      {listo && (
+        <ul className="erp-lista">
+          {res.lista.map((o) => (
+            <li key={o.id}>
+              <div>
+                <a className="erp-principal" href={`#/orden/${o.id}`}>{o.marca} {o.modelo}</a>
+                <span>{o.nombre_cliente}</span>
+                <span className="erp-tenue">{o.folio} · {fecha(o.fecha_recepcion)}</span>
+              </div>
+              <span className="erp-estado">{ESTADOS[o.estado]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
