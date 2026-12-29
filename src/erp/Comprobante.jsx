@@ -66,7 +66,7 @@ function Copia({ comp, para }) {
       <header>
         <div>
           <b className="copia-logo">RecellFix</b>
-          <span>Reparación de celulares · Juventino Espinoza 29, Tepic</span>
+          <span>Reparación de celulares · Juventino Espinoza 29, Col. Gobernadores, Tepic</span>
         </div>
         <div className="copia-folio">
           <b>{o.folio}</b>
