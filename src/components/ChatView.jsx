@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mp3Encoder } from '@breezystack/lamejs'
 import { getSupabaseClient } from '../lib/supabaseClient'
-import { getSendWebhookUrl } from '../lib/n8nConfig'
+import { pedirEnvio } from '../lib/envioWhatsapp'
 import { markSeen } from '../lib/readTracking'
 import EmojiPicker from './EmojiPicker'
 
@@ -307,6 +307,22 @@ export default function ChatView({ conversation, onClose }) {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
   }, [conversation, onClose])
 
+  // Devuelve false si el mensaje ni siquiera se guardó
+  async function enviarGuardado(supabase, inserted, error) {
+    if (error || !inserted) {
+      console.error(error)
+      alert('No se pudo guardar el mensaje. Revisa tu conexión e inténtalo de nuevo.')
+      return false
+    }
+    try {
+      await pedirEnvio(supabase, inserted.id)
+    } catch (err) {
+      console.error('Error enviando:', err)
+      alert(err.respondido ? err.message : 'No hubo respuesta al enviar. Revisa el chat antes de repetirlo.')
+    }
+    return true
+  }
+
   async function handleSend(e) {
     e.preventDefault()
     const isHumano = liveConversation?.modo === 'humano'
@@ -327,27 +343,7 @@ export default function ChatView({ conversation, onClose }) {
       .select()
       .single()
 
-    if (error) {
-      console.error(error)
-    }
-
-    const webhookUrl = getSendWebhookUrl()
-    if (webhookUrl) {
-      try {
-        await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            numero_whatsapp: conversation.numero_whatsapp,
-            conversacion_id: conversation.id,
-            contenido,
-            mensaje_id: inserted?.id ?? null,
-          }),
-        })
-      } catch (err) {
-        console.error('Error enviando a n8n:', err)
-      }
-    }
+    if (!(await enviarGuardado(supabase, inserted, error))) setDraft(contenido)
     setSending(false)
     textareaRef.current?.focus()
   }
@@ -403,29 +399,7 @@ export default function ChatView({ conversation, onClose }) {
       .select()
       .single()
 
-    if (error) {
-      console.error(error)
-    }
-
-    const webhookUrl = getSendWebhookUrl()
-    if (webhookUrl) {
-      try {
-        await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            numero_whatsapp: conversation.numero_whatsapp,
-            conversacion_id: conversation.id,
-            contenido,
-            tipo,
-            media_url: mediaUrl,
-            mensaje_id: inserted?.id ?? null,
-          }),
-        })
-      } catch (err) {
-        console.error('Error enviando a n8n:', err)
-      }
-    }
+    await enviarGuardado(supabase, inserted, error)
     setUploading(false)
   }
 
@@ -462,29 +436,7 @@ export default function ChatView({ conversation, onClose }) {
       .select()
       .single()
 
-    if (error) {
-      console.error(error)
-    }
-
-    const webhookUrl = getSendWebhookUrl()
-    if (webhookUrl) {
-      try {
-        await fetch(webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            numero_whatsapp: conversation.numero_whatsapp,
-            conversacion_id: conversation.id,
-            contenido: '',
-            tipo: 'audio',
-            media_url: mediaUrl,
-            mensaje_id: inserted?.id ?? null,
-          }),
-        })
-      } catch (err) {
-        console.error('Error enviando a n8n:', err)
-      }
-    }
+    await enviarGuardado(supabase, inserted, error)
     setUploading(false)
   }
 

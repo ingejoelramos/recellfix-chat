@@ -1,4 +1,4 @@
-import { getSendWebhookUrl } from '../lib/n8nConfig'
+import { pedirEnvio } from '../lib/envioWhatsapp'
 import { llenarAviso, mensajeError, telefono10 } from './datos'
 
 const DIA = 24 * 60 * 60 * 1000
@@ -35,17 +35,12 @@ export async function enviarTexto(supabase, orden, texto) {
       .single()
     if (error) throw error
     mensaje_id = m.id
-    let respuesta = null
     try {
-      respuesta = await fetch(getSendWebhookUrl(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ numero_whatsapp: orden.numero_whatsapp, conversacion_id: orden.conversacion_id, contenido, mensaje_id }),
-      })
-    } catch {
+      await pedirEnvio(supabase, mensaje_id)
+    } catch (e) {
+      if (e.respondido) return fallo(e.message)
       // Se revisa abajo: pudo haberse enviado aunque no llegara la respuesta
     }
-    if (respuesta && !respuesta.ok) return fallo('No se pudo enviar. Revisa el chat antes de intentar de nuevo.')
     for (let i = 0; i < 8; i++) {
       await esperar(1500)
       const { data } = await supabase.from('mensajes').select('wamid, estado_entrega, motivo_fallo').eq('id', mensaje_id).maybeSingle()

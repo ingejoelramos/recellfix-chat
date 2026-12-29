@@ -55,11 +55,12 @@ hospedarlo tú mismo, en un hosting normal como Vercel — ahí no hay esa restr
 
 ### Nota sobre enviar mensajes como humano
 
-Al mandar un mensaje desde el panel, se guarda en la tabla `mensajes` de Supabase, pero
-**no se reenvía automáticamente a WhatsApp** a menos que configures un webhook de n8n para
-eso (ícono ⚙ arriba del chat). Si no tienes ese webhook creado todavía, el mensaje queda
-guardado pero el cliente no lo recibe por WhatsApp — es el siguiente paso a construir en
-n8n.
+El panel guarda el mensaje en la tabla `mensajes` y pide el envío a `/api/enviar-whatsapp`
+(función de Vercel). La función comprueba la sesión, toma el número y el contenido de la base
+y llama a n8n. Necesita la variable `N8N_ENVIO_SECRET` en Vercel, con el mismo valor que la
+credencial Header Auth de n8n (encabezado `x-recellfix-clave`).
+
+Con `npm run dev` esa función no existe, así que los mensajes se guardan pero no se envían.
 
 ## Desarrollo local
 
