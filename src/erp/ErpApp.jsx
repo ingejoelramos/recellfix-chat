@@ -6,6 +6,7 @@ import Recepcion from './Recepcion'
 import Comprobante from './Comprobante'
 import Orden from './Orden'
 import Garantias from './Garantias'
+import { ConfigurarAvisos } from './avisos'
 import Finanzas from './Finanzas'
 import Clientes, { Cliente } from './Clientes'
 
@@ -85,6 +86,8 @@ export default function ErpApp() {
           <Orden key={ruta.id} supabase={supabase} ordenId={ruta.id} admin={perfil.rol === 'admin'} />
         ) : ruta.pantalla === 'comprobante' ? (
           <Comprobante key={ruta.id} supabase={supabase} ordenId={ruta.id} />
+        ) : ruta.pantalla === 'avisos' ? (
+          <ConfigurarAvisos supabase={supabase} admin={perfil.rol === 'admin'} />
         ) : ruta.pantalla === 'garantias' ? (
           <Garantias supabase={supabase} />
         ) : ruta.pantalla === 'finanzas' && perfil.rol === 'admin' ? (

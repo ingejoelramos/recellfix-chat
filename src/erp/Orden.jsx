@@ -5,6 +5,8 @@ import {
 } from './datos'
 import { Campo, ListaPrecios, TresOpciones } from './comunes'
 import { Garantia, Reclamo } from './Reclamos'
+import { AvisosDeOrden, useAvisosActivos } from './avisos'
+import { enviarAviso } from './whatsapp'
 import CostoOrden from './CostoOrden'
 import EnviarWhatsapp from './EnviarWhatsapp'
 import { servicioDePrecio, usePrecios } from './precios'
@@ -13,6 +15,7 @@ export default function Orden({ supabase, ordenId, admin }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const avisosActivos = useAvisosActivos(supabase)
 
   const cargar = useCallback(async () => {
     const de = (tabla) => supabase.from(tabla).select('*').eq('orden_id', ordenId)
@@ -61,6 +64,11 @@ export default function Orden({ supabase, ordenId, admin }) {
   const { orden: o, servicios, pagos, historial, garantia, reclamo } = d
   const actualizar = (cambios) => hacer(supabase.from('ordenes_servicio').update(cambios).eq('id', o.id))
   const faltan = CERRADOS.includes(o.estado) ? [] : datosFaltantes(o)
+  async function cambiarEstado(estado, avisar) {
+    if (!(await actualizar({ estado }))) return false
+    if (avisar) enviarAviso(supabase, o.id, estado)
+    return true
+  }
   const comun = { supabase, o, hacer, ocupado }
 
   return (
@@ -83,7 +91,8 @@ export default function Orden({ supabase, ordenId, admin }) {
           <Reclamo {...comun} r={reclamo} enTaller />
         </section>
       )}
-      <Estado {...comun} actualizar={actualizar} />
+      <Estado {...comun} cambiar={cambiarEstado} avisosActivos={avisosActivos} sinPrecio={servicios.length === 0} />
+      <AvisosDeOrden supabase={supabase} ordenId={o.id} />
       <EnviarWhatsapp supabase={supabase} orden={o} servicios={servicios} garantia={garantia} />
       {garantia && <Garantia {...comun} garantia={garantia} reclamos={[...garantia.garantia_reclamos].sort((a, b) => b.creado_en.localeCompare(a.creado_en))} />}
       <Cobros {...comun} pagos={pagos} />
@@ -121,14 +130,18 @@ function Dato({ n, v }) {
   return <div><dt>{n}</dt><dd>{v || 'Sin anotar'}</dd></div>
 }
 
-function Estado({ o, actualizar, ocupado }) {
+function Estado({ o, cambiar, ocupado, avisosActivos, sinPrecio }) {
+  const [avisar, setAvisar] = useState(true)
   const [pendiente, setPendiente] = useState('')
   const [siguiente, texto] = SIGUIENTE[o.estado] || []
   const saldo = Number(o.saldo_pendiente)
 
+  const manda = (estado) => avisar && avisosActivos.includes(estado)
+
   // Entregar con saldo, cerrar sin reparar, cancelar y reabrir piden confirmación
   function avisoDe(nuevo) {
     if (nuevo === 'entregado' && saldo > 0) return `Falta cobrar ${pesos(saldo)}. ¿Entregar de todos modos?`
+    if (nuevo === 'esperando_autorizacion' && sinPrecio) return `Todavía no hay servicio ni precio${manda(nuevo) ? ' y el cliente recibirá el aviso sin monto' : ''}.`
     if (nuevo === 'cancelado') return `La orden se cierra y ya no se cobra lo pendiente.${o.total_pagado > 0 ? ` El cliente pagó ${pesos(o.total_pagado)}: si se lo regresas, registra la devolución.` : ''}`
     if (nuevo === 'sin_reparacion') return 'La orden se cierra sin garantía. Revisa que en los servicios solo quede lo que vas a cobrar.'
     if (o.estado === 'entregado') return 'La orden se reabre y se quita su garantía si no tiene reclamos.'
@@ -137,10 +150,10 @@ function Estado({ o, actualizar, ocupado }) {
   function pedir(nuevo) {
     if (!nuevo) return
     if (avisoDe(nuevo)) setPendiente(nuevo)
-    else actualizar({ estado: nuevo })
+    else cambiar(nuevo, manda(nuevo))
   }
   async function confirmar() {
-    if (await actualizar({ estado: pendiente })) setPendiente('')
+    if (await cambiar(pendiente, manda(pendiente))) setPendiente('')
   }
 
   return (
@@ -151,7 +164,7 @@ function Estado({ o, actualizar, ocupado }) {
       )}
       {pendiente ? (
         <div className="erp-confirmar" role="alertdialog" aria-label="Confirmar cambio">
-          <p><b>{ESTADOS[pendiente]}.</b> {avisoDe(pendiente)}</p>
+          <p><b>{ESTADOS[pendiente]}.</b> {avisoDe(pendiente)}{manda(pendiente) ? ' Se le avisará al cliente por WhatsApp.' : ''}</p>
           <div className="erp-acciones">
             <button type="button" className="erp-boton" disabled={ocupado} onClick={confirmar}>Confirmar</button>
             <button type="button" className="erp-boton secundario" onClick={() => setPendiente('')}>Volver</button>
@@ -165,6 +178,12 @@ function Estado({ o, actualizar, ocupado }) {
             {Object.entries(ESTADOS).filter(([k]) => k !== o.estado).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
           </select>
         </div>
+      )}
+      {avisosActivos.length > 0 && o.estado !== 'entregado' && (
+        <label className="erp-casilla">
+          <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} />
+          Avisar al cliente{manda(siguiente) ? `: recibirá un WhatsApp al tocar “${texto}”` : avisar ? '. El siguiente paso no manda aviso' : ''}
+        </label>
       )}
     </section>
   )

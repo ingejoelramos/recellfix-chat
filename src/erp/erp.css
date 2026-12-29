@@ -118,6 +118,9 @@ body.erp :focus-visible, .boton-panel:focus-visible { outline: 2px solid #7ce3a8
 .erp-tabla th, .erp-tabla td { padding: 9px 0 9px 8px; border-bottom: 1px solid var(--wa-border); text-align: right; }
 .erp-tabla th:first-child, .erp-tabla td:first-child { padding-left: 0; text-align: left; }
 .erp-form input[type='date'] { color-scheme: dark; }
+.erp-form .erp-casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #b6c2c9; }
+.erp-form .erp-casilla input { width: 20px; min-height: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--wa-green); }
+.erp-burbuja { max-width: 520px; margin: 6px 0; padding: 10px 14px; border-radius: 10px; background: #103529; color: #e6f5ea; white-space: pre-wrap; overflow-wrap: anywhere; }
 .erp-form .erp-mensaje { font-size: 15px; line-height: 1.4; }
 .erp-form section > .erp-guardado { margin: 10px 0 0; }
 .erp-form > section + section { margin-top: 20px; }

@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import { getSendWebhookUrl } from '../lib/n8nConfig'
-import { mensajeError, telefono10, textoComprobante } from './datos'
-
-const DIA = 24 * 60 * 60 * 1000
-const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
+import { mensajeError, textoComprobante } from './datos'
+import { dentroDePlazo, enlaceWhatsapp, enviarTexto } from './whatsapp'
 
 export default function EnviarWhatsapp({ supabase, orden, servicios, garantia }) {
   const [texto, setTexto] = useState(null)
@@ -11,27 +8,12 @@ export default function EnviarWhatsapp({ supabase, orden, servicios, garantia })
   const [estado, setEstado] = useState({ t: '', error: false })
   const [enviando, setEnviando] = useState(false)
 
-  // WhatsApp solo acepta mensajes libres hasta 24 horas después del último mensaje del cliente
-  async function dentroDePlazo() {
-    if (!orden.conversacion_id) return false
-    const { data, error } = await supabase
-      .from('mensajes')
-      .select('creado_en')
-      .eq('conversacion_id', orden.conversacion_id)
-      .eq('remitente', 'cliente')
-      .order('creado_en', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    if (error) throw error
-    return !!data && Date.now() - new Date(data.creado_en) < DIA
-  }
-
   async function abrir() {
     setTexto(textoComprobante(orden, servicios, garantia))
     setEstado({ t: '', error: false })
     setVentana(null)
     try {
-      setVentana(await dentroDePlazo())
+      setVentana(await dentroDePlazo(supabase, orden))
     } catch (e) {
       setEstado({ t: mensajeError(e), error: true })
     }
@@ -41,52 +23,21 @@ export default function EnviarWhatsapp({ supabase, orden, servicios, garantia })
     if (enviando) return
     setEnviando(true)
     setEstado({ t: 'Enviando…', error: false })
-    try {
-      if (!(await dentroDePlazo())) {
-        setVentana(false)
-        setEstado({ t: '', error: false })
-        return
-      }
-      const contenido = texto.trim()
-      const { data: m, error } = await supabase
-        .from('mensajes')
-        .insert({ conversacion_id: orden.conversacion_id, remitente: 'humano', contenido, tipo: 'texto' })
-        .select('id')
-        .single()
-      if (error) throw error
-      let respuesta = null
-      try {
-        respuesta = await fetch(getSendWebhookUrl(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ numero_whatsapp: orden.numero_whatsapp, conversacion_id: orden.conversacion_id, contenido, mensaje_id: m.id }),
-        })
-      } catch {
-        // Se revisa abajo: pudo haberse enviado aunque no llegara la respuesta
-      }
-      if (respuesta && !respuesta.ok) throw new Error('No se pudo enviar. Revisa el chat antes de intentar de nuevo.')
-      for (let i = 0; i < 8; i++) {
-        await esperar(1500)
-        const { data } = await supabase.from('mensajes').select('wamid, estado_entrega, motivo_fallo').eq('id', m.id).maybeSingle()
-        if (data?.estado_entrega === 'fallido') throw new Error(`WhatsApp no lo entregó: ${data.motivo_fallo || 'motivo desconocido'}`)
-        if (data?.wamid) {
-          setTexto(null)
-          setEstado({ t: 'Comprobante enviado por WhatsApp', error: false })
-          return
-        }
-      }
-      throw new Error('Todavía no hay confirmación. Revisa el chat antes de enviarlo otra vez.')
-    } catch (e) {
-      setEstado({ t: mensajeError(e), error: true })
-    } finally {
-      setEnviando(false)
-    }
+    const r = await enviarTexto(supabase, orden, texto)
+    setEnviando(false)
+    if (r.resultado === 'enviado') {
+      setTexto(null)
+      setEstado({ t: 'Comprobante enviado por WhatsApp', error: false })
+    } else if (r.resultado === 'fuera_de_plazo') {
+      setVentana(false)
+      setEstado({ t: '', error: false })
+    } else setEstado({ t: r.detalle, error: true })
   }
 
   return (
     <section className="erp-form no-imprimir">
       {texto === null ? (
-        <button type="button" className="erp-boton secundario" onClick={abrir}>Enviar por WhatsApp</button>
+        <button type="button" className="erp-boton secundario" onClick={abrir}>Enviar comprobante por WhatsApp</button>
       ) : (
         <div className="erp-confirmar">
           <label className="erp-campo">
@@ -98,7 +49,7 @@ export default function EnviarWhatsapp({ supabase, orden, servicios, garantia })
           )}
           <div className="erp-acciones">
             {ventana && <button type="button" className="erp-boton" disabled={enviando || !texto.trim()} onClick={enviar}>Enviar</button>}
-            {ventana === false && <a className="erp-boton" target="_blank" rel="noreferrer" href={`https://wa.me/52${telefono10(orden.numero_whatsapp)}?text=${encodeURIComponent(texto)}`}>Abrir mi WhatsApp</a>}
+            {ventana === false && <a className="erp-boton" target="_blank" rel="noreferrer" href={enlaceWhatsapp(orden, texto)}>Abrir mi WhatsApp</a>}
             <button type="button" className="erp-boton secundario" disabled={enviando} onClick={() => setTexto(null)}>Volver</button>
           </div>
         </div>

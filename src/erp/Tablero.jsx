@@ -49,7 +49,10 @@ export default function Tablero({ supabase }) {
     <>
       <div className="erp-titulo">
         <h1>Taller</h1>
-        <a className="erp-boton" href="#/recepcion">Recibir equipo</a>
+        <div className="erp-acciones">
+          <a className="erp-boton secundario" href="#/avisos">Avisos</a>
+          <a className="erp-boton" href="#/recepcion">Recibir equipo</a>
+        </div>
       </div>
       {error && <p className="erp-error" role="alert">{error}</p>}
       {!ordenes && !error && <p className="erp-tenue">Cargando…</p>}

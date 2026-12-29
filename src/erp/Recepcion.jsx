@@ -4,6 +4,8 @@ import {
   claveModelo, marcaCanonica, mensajeError, pesos, serviciosDeCita, telefono10,
 } from './datos'
 import { Campo, ListaPrecios, TresOpciones } from './comunes'
+import { useAvisosActivos } from './avisos'
+import { enviarAviso } from './whatsapp'
 import { servicioDePrecio, usePrecios } from './precios'
 
 const BORRADOR = 'recellfix_erp_recepcion'
@@ -43,6 +45,8 @@ export default function Recepcion({ supabase, citaId: origen, perfil }) {
   const [intentado, setIntentado] = useState(false)
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const conAviso = useAvisosActivos(supabase).includes('recibido')
+  const [avisar, setAvisar] = useState(true)
 
   const poner = (cambios) => setF((p) => ({ ...p, ...cambios }))
 
@@ -208,6 +212,7 @@ export default function Recepcion({ supabase, citaId: origen, perfil }) {
       return
     }
     sessionStorage.removeItem(BORRADOR)
+    if (conAviso && avisar) enviarAviso(supabase, f.id, 'recibido')
     window.location.replace(`#/comprobante/${f.id}`)
   }
 
@@ -326,6 +331,12 @@ export default function Recepcion({ supabase, citaId: origen, perfil }) {
         <input autoComplete="off" value={f.recibio} onChange={(e) => poner({ recibio: e.target.value })} />
       </Campo>
 
+      {conAviso && (
+        <label className="erp-casilla">
+          <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} />
+          Mandar el comprobante al cliente por WhatsApp
+        </label>
+      )}
       {error && <p className="erp-error" role="alert">{error}</p>}
       <div className="erp-guardar">
         <button type="submit" className="erp-boton grande" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar y ver comprobante'}</button>

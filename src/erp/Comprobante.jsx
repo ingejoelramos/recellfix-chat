@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AvisosDeOrden } from './avisos'
 import { METODOS, fecha, hora, mensajeError, pesos, telefonoLegible } from './datos'
 
 export default function Comprobante({ supabase, ordenId }) {
@@ -47,6 +48,7 @@ export default function Comprobante({ supabase, ordenId }) {
         </div>
       </div>
       <p className="erp-tenue no-imprimir">{ajuste < 2 ? 'Sale en una hoja carta: una copia para el cliente y otra para ti. El cliente firma ambas.' : 'Esta orden tiene mucho texto: sale una hoja por copia. El cliente firma ambas.'}</p>
+      <AvisosDeOrden supabase={supabase} ordenId={ordenId} />
       <div className="hoja-marco">
         <div className={`hoja ${['', 'compacta', 'por-separado'][ajuste]}`} ref={hoja}>
           <Copia comp={comp} para="Copia del cliente" />

@@ -153,6 +153,30 @@ export function textoComprobante(o, servicios, garantia) {
   return lineas.join('\n')
 }
 
+// Llena un aviso. Si un dato está vacío, se omite el renglón que lo usa.
+export function llenarAviso(plantilla, o, servicios, garantia) {
+  const hay = servicios.length > 0
+  const datos = {
+    nombre: o.nombre_cliente,
+    equipo: [o.marca, o.modelo].filter(Boolean).join(' '),
+    folio: o.folio,
+    diagnostico: o.diagnostico,
+    servicios: servicios.map((s) => `• ${s.descripcion}${s.calidad ? ` (${s.calidad})` : ''}: ${pesos(s.cantidad * s.precio_unitario)}`).join('\n'),
+    total: hay && pesos(o.precio_cotizado),
+    pagado: hay && pesos(o.total_pagado),
+    resta: Number(o.saldo_pendiente) > 0 && pesos(o.saldo_pendiente),
+    garantia: garantia && fecha(garantia.fecha_limite),
+    comprobante: textoComprobante(o, servicios, garantia),
+  }
+  return plantilla
+    .split('\n')
+    .filter((r) => [...r.matchAll(/\{(\w+)\}/g)].every(([, k]) => !(k in datos) || datos[k]))
+    .map((r) => r.replace(/\{(\w+)\}/g, (t, k) => (k in datos ? datos[k] : t)))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 export function datosFaltantes(o) {
   const faltan = []
   if (o.enciende === null) faltan.push('si enciende')
