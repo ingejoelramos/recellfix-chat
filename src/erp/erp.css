@@ -179,3 +179,7 @@ body.erp :focus-visible, .boton-panel:focus-visible { outline: 2px solid #7ce3a8
   .hoja:not(.por-separado) { height: 10.98in; }
   .hoja:not(.por-separado) .copia { height: 5.48in; break-inside: avoid; }
 }
+
+.erp-recordar { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #6b5a2a; border-radius: 8px; background: #2b2614; font-size: 14px; }
+.erp-respaldo { row-gap: 14px; }
+.erp-puntos { margin: 0; padding-left: 20px; display: grid; gap: 6px; }

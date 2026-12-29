@@ -8,6 +8,7 @@ import Orden from './Orden'
 import Garantias from './Garantias'
 import { ConfigurarAvisos } from './avisos'
 import Finanzas from './Finanzas'
+import Respaldo from './Respaldo'
 import Clientes, { Cliente } from './Clientes'
 
 function leerRuta() {
@@ -92,12 +93,14 @@ export default function ErpApp() {
           <Garantias supabase={supabase} />
         ) : ruta.pantalla === 'finanzas' && perfil.rol === 'admin' ? (
           <Finanzas supabase={supabase} />
+        ) : ruta.pantalla === 'respaldo' && perfil.rol === 'admin' ? (
+          <Respaldo supabase={supabase} />
         ) : ruta.pantalla === 'clientes' ? (
           <Clientes supabase={supabase} />
         ) : ruta.pantalla === 'cliente' ? (
           <Cliente key={ruta.id} supabase={supabase} clienteId={ruta.id} />
         ) : (
-          <Tablero supabase={supabase} />
+          <Tablero supabase={supabase} admin={perfil.rol === 'admin'} />
         )}
       </main>
     </>

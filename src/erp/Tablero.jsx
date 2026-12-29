@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CERRADOS, ESTADOS, datosFaltantes, dia, fecha, hora, limpiarBusqueda, mensajeError, pesos, serviciosDeCita, telefonoLegible } from './datos'
+import { RecordarRespaldo } from './Respaldo'
 
-export default function Tablero({ supabase }) {
+export default function Tablero({ supabase, admin }) {
   const [ordenes, setOrdenes] = useState(null)
   const [citas, setCitas] = useState([])
   const [error, setError] = useState('')
@@ -50,10 +51,12 @@ export default function Tablero({ supabase }) {
       <div className="erp-titulo">
         <h1>Taller</h1>
         <div className="erp-acciones">
+          {admin && <a className="erp-boton secundario" href="#/respaldo">Respaldo</a>}
           <a className="erp-boton secundario" href="#/avisos">Avisos</a>
           <a className="erp-boton" href="#/recepcion">Recibir equipo</a>
         </div>
       </div>
+      {admin && <RecordarRespaldo supabase={supabase} />}
       {error && <p className="erp-error" role="alert">{error}</p>}
       {!ordenes && !error && <p className="erp-tenue">Cargando…</p>}
       {ordenes && (
